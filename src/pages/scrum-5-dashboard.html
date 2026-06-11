@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SCRUM-5 — Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f3f4f6;
+      min-height: 100vh;
+      color: #111827;
+    }
+
+    /* ── Navbar ─────────────────────────────────────────────── */
+    nav {
+      background: #1e3a8a;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      padding: 0 40px;
+      gap: 0;
+    }
+
+    .nav-brand {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-right: 36px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      flex: 1;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      color: #bfdbfe;
+      text-decoration: none;
+    }
+
+    .nav-links a:hover { color: #ffffff; }
+
+    .nav-user {
+      font-size: 13px;
+      color: #bfdbfe;
+      margin-left: auto;
+    }
+
+    /* ── Main layout ─────────────────────────────────────────── */
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 40px 40px;
+    }
+
+    /* ── Stat cards ──────────────────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      padding: 16px 18px 16px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 5px;
+      border-radius: 10px 0 0 10px;
+    }
+
+    .stat-card.blue::before   { background: #1e3a8a; }
+    .stat-card.green::before  { background: #059669; }
+    .stat-card.amber::before  { background: #d97706; }
+    .stat-card.gray::before   { background: #6b7280; }
+
+    .stat-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+
+    .stat-sub { font-size: 12px; }
+    .stat-card.blue   .stat-sub { color: #1e3a8a; }
+    .stat-card.green  .stat-sub { color: #059669; }
+    .stat-card.amber  .stat-sub { color: #d97706; }
+    .stat-card.gray   .stat-sub { color: #6b7280; }
+
+    /* ── Bottom row ──────────────────────────────────────────── */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+    }
+
+    .panel {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      padding: 24px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 4px;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 20px;
+    }
+
+    /* ── Bar chart ───────────────────────────────────────────── */
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+      display: flex;
+      gap: 0;
+    }
+
+    .chart-y-axis {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: space-between;
+      padding-bottom: 28px;
+      width: 36px;
+      flex-shrink: 0;
+    }
+
+    .chart-y-axis span {
+      font-size: 10px;
+      color: #9ca3af;
+      text-align: right;
+      padding-right: 6px;
+      line-height: 1;
+    }
+
+    .chart-inner {
+      flex: 1;
+      position: relative;
+      border-left: 1px solid #d1d5db;
+    }
+
+    .chart-grid {
+      position: absolute;
+      inset: 0 0 28px 0;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .grid-line {
+      border-top: 1px solid #e5e7eb;
+      width: 100%;
+    }
+
+    .bars {
+      position: absolute;
+      inset: 0 0 28px 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding: 0 8px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-label-top {
+      font-size: 10px;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    .bar {
+      width: 44px;
+      background: #1e3a8a;
+      border-radius: 4px 4px 0 0;
+      opacity: 0.75;
+      transition: opacity 0.15s;
+    }
+
+    .bar.highlight { opacity: 1; }
+    .bar:hover { opacity: 1; }
+
+    .x-axis {
+      position: absolute;
+      bottom: 0;
+      left: 0; right: 0;
+      border-top: 1px solid #d1d5db;
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 8px 0;
+    }
+
+    .x-axis span {
+      font-size: 11px;
+      color: #6b7280;
+      width: 44px;
+      text-align: center;
+    }
+
+    /* ── Products table ──────────────────────────────────────── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead tr {
+      background: #f9fafb;
+    }
+
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      color: #6b7280;
+      padding: 10px 8px;
+      text-align: left;
+    }
+
+    th.right, td.right { text-align: right; }
+
+    tbody tr:nth-child(even) { background: #f9fafb; }
+
+    td {
+      padding: 10px 8px;
+      color: #111827;
+    }
+
+    td.rank { color: #9ca3af; }
+    td.revenue { color: #1e3a8a; font-weight: 600; }
+
+    /* ── Footer note ─────────────────────────────────────────── */
+    .footer-note {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 16px;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .bottom-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 900px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 540px) {
+      .stats-row { grid-template-columns: 1fr; }
+      nav { padding: 0 20px; }
+      main { padding: 16px 20px 32px; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <span class="nav-brand">Analytics</span>
+    <div class="nav-links">
+      <a href="#">Dashboard</a>
+      <a href="#">Reports</a>
+      <a href="#">Settings</a>
+    </div>
+    <span class="nav-user">ahtisham ulhaq</span>
+  </nav>
+
+  <main>
+
+    <!-- Stat cards -->
+    <section class="stats-row">
+      <div class="stat-card blue">
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value">$48,295</div>
+        <div class="stat-sub">+12% this week</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Orders</div>
+        <div class="stat-value">1,340</div>
+        <div class="stat-sub">+8% this week</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">Avg Order Value</div>
+        <div class="stat-value">$36.04</div>
+        <div class="stat-sub">-2% this week</div>
+      </div>
+      <div class="stat-card gray">
+        <div class="stat-label">Active Products</div>
+        <div class="stat-value">284</div>
+        <div class="stat-sub">No change</div>
+      </div>
+    </section>
+
+    <!-- Chart + Table -->
+    <div class="bottom-row">
+
+      <!-- Weekly Sales Chart -->
+      <div class="panel">
+        <div class="panel-title">Weekly Sales</div>
+        <div class="panel-sub">Mon – Sun &nbsp;•&nbsp; current week</div>
+
+        <div class="chart-wrap">
+          <div class="chart-y-axis">
+            <span>$0</span>
+            <span>$100</span>
+            <span>$200</span>
+            <span>$300</span>
+            <span>$400</span>
+          </div>
+          <div class="chart-inner">
+            <div class="chart-grid">
+              <div class="grid-line"></div>
+              <div class="grid-line"></div>
+              <div class="grid-line"></div>
+              <div class="grid-line"></div>
+              <div class="grid-line"></div>
+            </div>
+            <div class="bars" id="bars"></div>
+            <div class="x-axis" id="xAxis"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Products Table -->
+      <div class="panel">
+        <div class="panel-title">Top Products</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px">#</th>
+              <th>Product</th>
+              <th class="right">Sales</th>
+              <th class="right">Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="rank">1</td><td>Premium Widget A</td><td class="right">312</td><td class="right revenue">$11,232</td></tr>
+            <tr><td class="rank">2</td><td>Standard Widget B</td><td class="right">278</td><td class="right revenue">$8,340</td></tr>
+            <tr><td class="rank">3</td><td>Deluxe Package C</td><td class="right">254</td><td class="right revenue">$15,240</td></tr>
+            <tr><td class="rank">4</td><td>Basic Kit D</td><td class="right">198</td><td class="right revenue">$3,960</td></tr>
+            <tr><td class="rank">5</td><td>Pro Bundle E</td><td class="right">176</td><td class="right revenue">$8,800</td></tr>
+            <tr><td class="rank">6</td><td>Starter Set F</td><td class="right">142</td><td class="right revenue">$2,840</td></tr>
+            <tr><td class="rank">7</td><td>Enterprise G</td><td class="right">98</td><td class="right revenue">$19,600</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <p class="footer-note">Data refreshes every 15 min &nbsp;•&nbsp; Current week</p>
+
+  </main>
+
+  <script>
+    const data = [
+      { day: 'Mon', val: 180 },
+      { day: 'Tue', val: 240 },
+      { day: 'Wed', val: 160 },
+      { day: 'Thu', val: 300 },
+      { day: 'Fri', val: 260 },
+      { day: 'Sat', val: 380 },
+      { day: 'Sun', val: 210 },
+    ];
+
+    const maxVal = 400;
+    const barsEl = document.getElementById('bars');
+    const xAxisEl = document.getElementById('xAxis');
+
+    data.forEach(({ day, val }, i) => {
+      const pct = (val / maxVal) * 100;
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      col.innerHTML = `
+        <span class="bar-label-top">$${val}</span>
+        <div class="bar${i === 5 ? ' highlight' : ''}" style="height:${pct}%"></div>
+      `;
+      barsEl.appendChild(col);
+
+      const xLabel = document.createElement('span');
+      xLabel.textContent = day;
+      xAxisEl.appendChild(xLabel);
+    });
+  </script>
+
+</body>
+</html>
